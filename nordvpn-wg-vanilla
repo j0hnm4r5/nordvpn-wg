@@ -249,8 +249,8 @@ if [[ -n "$SERVER" ]]; then
     echo -e "    Looking for server: ${CYAN}${SERVER_NAME}${NC}"
     
     SERVER_INFO=$(curl -sfg \
-        "https://api.nordvpn.com/v1/servers?filters%5Bservers_technologies%5D%5Bidentifier%5D=wireguard_udp&filters%5Bhostname%5D=${SERVER_NAME}" \
-        2>/dev/null || echo "[]")
+        "https://api.nordvpn.com/v2/servers?filters%5Bservers_technologies%5D%5Bidentifier%5D=wireguard_udp&filters%5Bservers%5D%5Bhostname%5D=${SERVER_NAME}" \
+        2>/dev/null | jq '.servers // []' || echo "[]")
     
     if [[ "$SERVER_INFO" == "[]" || -z "$SERVER_INFO" ]]; then
         echo -e "${RED}Error: Server '${SERVER_NAME}' not found or doesn't support WireGuard.${NC}" >&2
@@ -316,12 +316,14 @@ elif [[ -n "$COUNTRY" ]]; then
     echo -e "    Filtering by country: ${CYAN}${COUNTRY_NAME}${NC}"
     
     SERVER_INFO=$(curl -sfg \
-        "https://api.nordvpn.com/v1/servers/recommendations?filters%5Bservers_technologies%5D%5Bidentifier%5D=wireguard_udp&filters%5Bcountry_id%5D=${COUNTRY_ID}&limit=1")
+        "https://api.nordvpn.com/v2/servers?filters%5Bservers_technologies%5D%5Bidentifier%5D=wireguard_udp&filters%5Bcountry_id%5D=${COUNTRY_ID}&limit=1" \
+        | jq '.servers // []')
 else
     # No filter, get best recommended
     echo -e "    Getting best recommended server..."
     SERVER_INFO=$(curl -sfg \
-        "https://api.nordvpn.com/v1/servers/recommendations?filters%5Bservers_technologies%5D%5Bidentifier%5D=wireguard_udp&limit=1")
+        "https://api.nordvpn.com/v2/servers?filters%5Bservers_technologies%5D%5Bidentifier%5D=wireguard_udp&limit=1" \
+        | jq '.servers // []')
 fi
 
 if [[ -z "$SERVER_INFO" || "$SERVER_INFO" == "[]" ]]; then

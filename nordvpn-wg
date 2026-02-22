@@ -250,8 +250,8 @@ if [[ -n "$SERVER" ]]; then
     info "Looking for server: $SERVER_NAME"
     
     SERVER_INFO=$(curl -sfg \
-        "https://api.nordvpn.com/v1/servers?filters%5Bservers_technologies%5D%5Bidentifier%5D=wireguard_udp&filters%5Bhostname%5D=${SERVER_NAME}" \
-        2>/dev/null || echo "[]")
+        "https://api.nordvpn.com/v2/servers?filters%5Bservers_technologies%5D%5Bidentifier%5D=wireguard_udp&filters%5Bservers%5D%5Bhostname%5D=${SERVER_NAME}" \
+        2>/dev/null | jq '.servers // []' || echo "[]")
     
     if [[ "$SERVER_INFO" == "[]" || -z "$SERVER_INFO" ]]; then
         error "Server '$SERVER_NAME' not found or doesn't support WireGuard"
@@ -292,10 +292,12 @@ elif [[ -n "$COUNTRY" ]]; then
     info "Filtering by country: $COUNTRY_NAME"
     
     SERVER_INFO=$(curl -sfg \
-        "https://api.nordvpn.com/v1/servers/recommendations?filters%5Bservers_technologies%5D%5Bidentifier%5D=wireguard_udp&filters%5Bcountry_id%5D=${COUNTRY_ID}&limit=1")
+        "https://api.nordvpn.com/v2/servers?filters%5Bservers_technologies%5D%5Bidentifier%5D=wireguard_udp&filters%5Bcountry_id%5D=${COUNTRY_ID}&limit=1" \
+        | jq '.servers // []')
 else
     SERVER_INFO=$(gum spin --spinner dot --title "Finding best recommended server..." -- \
-        curl -sfg "https://api.nordvpn.com/v1/servers/recommendations?filters%5Bservers_technologies%5D%5Bidentifier%5D=wireguard_udp&limit=1")
+        curl -sfg "https://api.nordvpn.com/v2/servers?filters%5Bservers_technologies%5D%5Bidentifier%5D=wireguard_udp&limit=1" \
+        | jq '.servers // []')
 fi
 
 if [[ -z "$SERVER_INFO" || "$SERVER_INFO" == "[]" ]]; then
